@@ -1,0 +1,9 @@
+{
+    "geode": "6.1.0",
+    "gd": { "win": "2.2091" },
+    "id": "novato.judgy_cat",
+    "name": "Judgy Cat",
+    "version": "v1.0.0",
+    "developer": "Rookie",
+    "description": "A judgmental cat that roasts you every time you die."
+}
