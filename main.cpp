@@ -1,5 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/LevelSelectLayer.hpp>
+#include <Geode/modify/LevelInfoLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -31,7 +34,28 @@ class $modify(CatPlayLayer, PlayLayer) {
 
         m_fields->face = face;
         m_fields->speech = speech;
+
+        if (Mod::get()->getSettingValue<bool>("jokes")) {
+            auto delay = Mod::get()->getSettingValue<int64_t>("joke-delay");
+            this->schedule(schedule_selector(CatPlayLayer::tellJoke), static_cast<float>(delay));
+        }
         return true;
+    }
+
+    void tellJoke(float) {
+        auto speech = m_fields->speech;
+        if (!speech || m_fields->angry) return;
+
+        char const* jokes[] = {
+            "Why did the cube quit? Too many sharp remarks.",
+            "I'd tell you a spike joke, but you'd fall for it.",
+            "What's your favorite key? Mine is the one you break.",
+            "Your practice mode called. It misses you.",
+            "Why do cats love GD? Nine lives, unlimited attempts.",
+            "The ship part is easy. Said no one ever.",
+            "I'm not distracting you. Am I? Am I?"
+        };
+        speech->setString(jokes[rand() % std::size(jokes)]);
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
@@ -103,6 +127,8 @@ class $modify(CatPlayLayer, PlayLayer) {
             color = { 255, 140, 60 };
         }
 
+        if (!Mod::get()->getSettingValue<bool>("insults")) line = "";
+
         face->setString(mood);
         face->setColor(color);
         face->setScale(0.9f);
@@ -157,5 +183,48 @@ class $modify(CatPlayLayer, PlayLayer) {
 
         auto text = fmt::format("Deaths: {}. I'm counting.", m_fields->deaths);
         speech->setString(m_fields->deaths ? text.c_str() : "Don't disappoint me.");
+    }
+};
+
+// The cat that shows up in the menus
+static void addMenuCat(CCNode* parent, char const* text) {
+    if (!Mod::get()->getSettingValue<bool>("menu-cat")) return;
+
+    auto size = CCDirector::sharedDirector()->getWinSize();
+
+    auto face = CCLabelBMFont::create("=^.^=", "bigFont.fnt");
+    face->setAnchorPoint({ 1.f, 1.f });
+    face->setPosition({ size.width - 10.f, size.height - 45.f });
+    face->setScale(0.6f);
+    parent->addChild(face, 1000);
+
+    auto speech = CCLabelBMFont::create(text, "chatFont.fnt");
+    speech->setAnchorPoint({ 1.f, 1.f });
+    speech->setPosition({ size.width - 10.f, size.height - 68.f });
+    speech->setScale(0.8f);
+    parent->addChild(speech, 1000);
+}
+
+class $modify(CatMenuLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        addMenuCat(this, "Oh. You again.");
+        return true;
+    }
+};
+
+class $modify(CatLevelSelectLayer, LevelSelectLayer) {
+    bool init(int page) {
+        if (!LevelSelectLayer::init(page)) return false;
+        addMenuCat(this, "Pick one. Fail it.");
+        return true;
+    }
+};
+
+class $modify(CatLevelInfoLayer, LevelInfoLayer) {
+    bool init(GJGameLevel* level, bool challenge) {
+        if (!LevelInfoLayer::init(level, challenge)) return false;
+        addMenuCat(this, "This one? Really? Good luck.");
+        return true;
     }
 };
